@@ -39,6 +39,11 @@
   - Resposta HTTP 200 com status `UP` e ausência de rotas administrativas verificadas com MockMvc e PostgreSQL temporário.
   - Nove testes aprovados (0 falhas, 0 erros); instruções de consulta documentadas no README do backend.
 - [ ] Implementar cadastro e autenticação mínimos com Spring Security por sessões HTTP, logout com invalidação e proteção CSRF.
+- [x] Incremento 5A — Persistir usuários com Spring Data JPA e Flyway.
+  - Módulo identidade com Usuario, Perfil e UsuarioRepository; id Long, e-mail normalizado e único, hash obrigatório de até 255 caracteres e um perfil por usuário.
+  - V1 cria users com BIGINT IDENTITY e restrições de integridade; Hibernate valida o esquema, com open-in-view desabilitado.
+  - Vinte e quatro testes aprovados, incluindo 15 casos de persistência e integridade em PostgreSQL 18.6 temporário e os nove testes anteriores.
+  - Cadastro, login, geração de hashes, autorização e provisionamento de administrador permanecem pendentes.
 - [ ] Verificar cookies seguros, integração React/API na mesma origem quando aplicável e tratamento de sessões expiradas.
 - [ ] Estabelecer perfis `ESTUDANTE`, `PROFESSOR`, `ADMINISTRADOR`, proibir autoatribuição privilegiada e definir inicialização segura do primeiro administrador.
 - [ ] Testar autenticação, autorização básica, persistência e migrações.
