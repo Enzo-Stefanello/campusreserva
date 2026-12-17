@@ -1,6 +1,10 @@
 package io.github.enzostefanello.campusreserva;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.aMapWithSize;
 
 import java.sql.SQLException;
 import javax.sql.DataSource;
@@ -9,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -16,8 +22,29 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @Import(CampusReservaApplicationTests.DatabaseConfiguration.class)
 class CampusReservaApplicationTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void healthReturnsUpWithoutSensitiveDetails() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$", aMapWithSize(1)));
+    }
+
+    @Test
+    void actuatorDiscoveryAndAdministrativeEndpointsAreNotExposed() throws Exception {
+        for (String path : new String[] {"/actuator", "/actuator/env", "/actuator/configprops",
+                "/actuator/beans", "/actuator/metrics", "/actuator/info", "/actuator/flyway",
+                "/actuator/health/liveness", "/actuator/health/readiness"}) {
+            mockMvc.perform(get(path)).andExpect(status().isNotFound());
+        }
+    }
 
     @Autowired
     private DataSource dataSource;

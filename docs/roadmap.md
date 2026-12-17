@@ -34,7 +34,10 @@
   - Quatro testes MVC aprovados, com controller e DTO exclusivamente de teste.
   - Sete testes aprovados no total, incluindo os três testes PostgreSQL/Testcontainers (0 falhas, 0 erros).
   - As validações específicas dos futuros endpoints de negócio ainda serão implementadas.
-- [ ] Criar endpoint simples de saúde e instruções de execução.
+- [x] Criar endpoint simples de saúde e instruções de execução.
+  - Spring Boot Actuator expõe somente `/actuator/health`, sem detalhes ou componentes; descoberta e probes desabilitadas.
+  - Resposta HTTP 200 com status `UP` e ausência de rotas administrativas verificadas com MockMvc e PostgreSQL temporário.
+  - Nove testes aprovados (0 falhas, 0 erros); instruções de consulta documentadas no README do backend.
 - [ ] Implementar cadastro e autenticação mínimos com Spring Security por sessões HTTP, logout com invalidação e proteção CSRF.
 - [ ] Verificar cookies seguros, integração React/API na mesma origem quando aplicável e tratamento de sessões expiradas.
 - [ ] Estabelecer perfis `ESTUDANTE`, `PROFESSOR`, `ADMINISTRADOR`, proibir autoatribuição privilegiada e definir inicialização segura do primeiro administrador.
