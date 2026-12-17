@@ -72,14 +72,16 @@ class CampusReservaApplicationTests {
     }
 
     @Test
-    void flywayInitializesWithoutBusinessMigrations() throws SQLException {
+    void flywayAppliesUserMigration() throws SQLException {
         try (var connection = flyway.getConfiguration().getDataSource().getConnection()) {
             assertThat(connection.getMetaData().getURL()).isEqualTo(postgres.getJdbcUrl());
         }
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT to_regclass('public.flyway_schema_history') IS NOT NULL", Boolean.class))
                 .isTrue();
-        assertThat(flyway.info().applied()).isEmpty();
+        assertThat(flyway.info().applied()).hasSize(1);
+        assertThat(flyway.info().applied()[0].getVersion().toString()).isEqualTo("1");
+        assertThat(flyway.info().applied()[0].getScript()).isEqualTo("V1__create_users.sql");
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
     }
