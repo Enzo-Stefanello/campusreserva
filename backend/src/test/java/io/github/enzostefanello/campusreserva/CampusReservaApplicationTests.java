@@ -65,6 +65,12 @@ class CampusReservaApplicationTests {
     }
 
     @Test
+    void normalStartupDoesNotProvisionAnAdministrator() {
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM users WHERE perfil = 'ADMINISTRADOR'", Long.class)).isZero();
+    }
+
+    @Test
     void jdbcConnectsToTemporaryPostgres() throws SQLException {
         try (var connection = dataSource.getConnection()) {
             assertThat(connection.getMetaData().getURL()).isEqualTo(postgres.getJdbcUrl());
