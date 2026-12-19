@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.enzostefanello.campusreserva.identidade.Perfil;
+import io.github.enzostefanello.campusreserva.identidade.ProvisionamentoAdminService;
 import io.github.enzostefanello.campusreserva.identidade.Usuario;
 import io.github.enzostefanello.campusreserva.identidade.UsuarioRepository;
 import jakarta.servlet.http.HttpSession;
@@ -16,6 +17,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -44,6 +46,9 @@ class SessionAuthenticationTests {
     @Autowired
     private PasswordEncoder encoder;
 
+    @Autowired
+    private ProvisionamentoAdminService provisionamento;
+
     private HttpClient client;
     private CookieManager cookies;
     private Usuario usuario;
@@ -63,6 +68,24 @@ class SessionAuthenticationTests {
     void cleanUp() {
         client.close();
         usuarios.deleteById(usuario.getId());
+    }
+
+    @Test
+    void provisionedAdministratorCanLogInThroughExistingFlow() throws Exception {
+        String adminEmail = "admin-" + usuario.getEmail();
+        String adminPassword = UUID.randomUUID().toString();
+        char[] buffer = adminPassword.toCharArray();
+        try {
+            provisionamento.provisionar(adminEmail, buffer);
+            assertThat(login(adminEmail, adminPassword, csrf()).statusCode()).isEqualTo(204);
+            var response = get("/test/session");
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.body()).isEqualTo(adminEmail + "|ROLE_ADMINISTRADOR|1800");
+        }
+        finally {
+            Arrays.fill(buffer, '\0');
+            usuarios.findByEmail(adminEmail).ifPresent(admin -> usuarios.deleteById(admin.getId()));
+        }
     }
 
     @Test

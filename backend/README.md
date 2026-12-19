@@ -125,6 +125,23 @@ O controller recebe um DTO de entrada; o service transacional reutiliza `Usuario
 
 `StudentRegistrationTests` usa HTTP real e PostgreSQL 18.6 temporário via Testcontainers. Cobre persistência como estudante, verificação do hash, login posterior, ausência de login automático, normalização, duplicidade sequencial/concorrente, limites e entradas inválidas, CSRF e rejeição de atributos extras. Também verifica que respostas e logs capturados não contêm as senhas e hashes dos testes. O DTO oculta a senha na serialização e em `toString`; não habilite logs de corpos HTTP ou de parâmetros SQL que capturem credenciais. Os testes MVC anteriores continuam isolados do banco e agora selecionam explicitamente seu controller de teste.
 
+## Primeiro administrador — incremento 5D
+
+O provisionamento é explícito, sem servidor HTTP. Execute apenas como operador autorizado, em uma sessão interativa do PowerShell com JDK 25. Confira previamente o **banco-alvo**: revise o host, a porta e o nome do banco na URL JDBC efetiva e confirme que correspondem ao ambiente desejado. Use a configuração de conexão descrita na execução local; não passe credenciais do banco ou da conta como argumentos.
+
+Em `backend/`, com o JAR já empacotado por `.\mvnw.cmd clean verify`:
+
+```powershell
+java -jar .\target\campusreserva-0.0.1-SNAPSHOT.jar --provision-first-admin
+$LASTEXITCODE
+```
+
+Informe o e-mail, a senha e a confirmação no prompt do Java. A senha não tem eco e não é aceita por argumentos, variáveis de ambiente ou arquivos. A política é a mesma do cadastro: e-mail normalizado e senha sem normalização, com pelo menos 8 caracteres Unicode e no máximo 72 bytes UTF-8. Não use redirecionamento, pipeline ou uma janela que não ofereça console interativo.
+
+O código de saída 0 indica que a criação foi confirmada; recusas e erros retornam código não zero. O comando funciona com o banco vazio ou com estudantes cadastrados, mas recusa e-mail em uso e não cria outra conta se já houver administrador. Nenhuma conta existente é promovida. Use depois o fluxo de login normal. A inicialização sem a opção não provisiona contas. A suíte verificou o fluxo com PostgreSQL temporário: 71 testes aprovados com Docker ativo, incluindo os 63 anteriores.
+
+O lock transacional serializa execuções do comando no mesmo PostgreSQL. Ele não controla escritas diretas no banco nem registra permanentemente que o provisionamento já ocorreu: se não restar nenhum administrador, o comando poderá ser usado novamente. Em implantação sem terminal interativo, a operação exige uma sessão de manutenção restrita, fora da inicialização normal.
+
 ## Estado atual
 
 O módulo `identidade` contém `Usuario`, `Perfil` e `UsuarioRepository`. A entidade possui somente `id` Long, `email`, `passwordHash` e um `perfil`. O e-mail é normalizado com `trim` e lowercase independente do locale; consultas por e-mail recebem o valor já normalizado. O hash é obrigatório e armazenado sem alteração, com limite de 255 caracteres. A persistência não gera hashes nem comprova sua validade criptográfica; valores usados nos testes são apenas dados sintéticos.
@@ -134,7 +151,6 @@ O módulo `identidade` contém `Usuario`, `Perfil` e `UsuarioRepository`. A enti
 Ainda não foram implementados:
 
 - Entidades e regras de reservas, recursos e movimentações.
-- Provisionamento administrativo.
 - Autorizações específicas das futuras operações de negócio e alteração de perfis.
 - Endpoints REST de domínio.
 

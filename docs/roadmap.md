@@ -56,9 +56,13 @@
   - DTO com Bean Validation: e-mail normalizado com trim e Locale.ROOT, válido e limitado a 254 caracteres; senha não normalizada, não branca, com mínimo de oito caracteres Unicode e máximo de 72 bytes UTF-8. Atributos extras são rejeitados com 400.
   - Service transacional reutiliza entidade, repositório e encoder BCrypt custo 12; a restrição UNIQUE existente garante a duplicidade, inclusive concorrente, traduzida em 409 com ProblemDetail. Sem nova migração ou dependência.
   - 63 testes aprovados (0 falhas, 0 erros, 0 ignorados): 37 anteriores e 26 novos, com HTTP real e PostgreSQL 18.6 temporário via Testcontainers. Verificados login após cadastro, hash, concorrência (201/409 e uma conta), CSRF, validação e ausência de senhas/hashes em respostas e logs capturados.
-  - Provisionamento administrativo, alteração de perfis, autorizações de negócio e validação React/HTTPS implantado continuam pendentes; a Fase 1 permanece em andamento.
+  - O provisionamento inicial é tratado no 5D abaixo; alteração de perfis, autorizações de negócio e validação React/HTTPS implantado continuam pendentes.
+- [x] Incremento 5D — Provisionar com segurança o primeiro administrador.
+  - Comando explícito, sem servidor HTTP, com senha e confirmação lidas no console sem eco. A inicialização normal não cria contas.
+  - Transação com lock consultivo PostgreSQL recusa administrador já existente e e-mail em uso, sem modificar contas. Sem novas dependências ou migrações.
+  - 71 testes aprovados (63 anteriores e 8 novos), sem falhas, erros ou ignorados. PostgreSQL temporário confirmou concorrência, recusas e login posterior.
 - [ ] Verificar cookies seguros, integração React/API na mesma origem quando aplicável e tratamento de sessões expiradas.
-- [ ] Estabelecer perfis `ESTUDANTE`, `PROFESSOR`, `ADMINISTRADOR`, proibir autoatribuição privilegiada e definir inicialização segura do primeiro administrador.
+- [x] Estabelecer perfis `ESTUDANTE`, `PROFESSOR`, `ADMINISTRADOR`, proibir autoatribuição privilegiada e definir inicialização segura do primeiro administrador.
 - [ ] Testar autenticação, autorização básica, persistência e migrações.
 
 **Aceite:** backend inicia localmente; banco e migrações funcionam; autenticação e rotas protegidas são testadas; credenciais não são versionadas.
