@@ -66,6 +66,8 @@ Os testes com MockMvc no contexto completo verificam o status HTTP 200, a respos
 
 ## Testes
 
+Validação do incremento 5C: `.\mvnw.cmd clean verify` aprovado com Docker ativo — **63 testes, 0 falhas, 0 erros e 0 ignorados**: os 37 anteriores e 26 novos cenários de cadastro. Integrações usam somente PostgreSQL temporário via Testcontainers, sem acesso ao banco de desenvolvimento.
+
 Validação do incremento 5B: `.\mvnw.cmd clean verify` aprovado com Docker ativo — **37 testes, 0 falhas, 0 erros e 0 ignorados**, preservando os 24 anteriores. Nenhum teste acessa o banco de desenvolvimento.
 
 `SessionAuthenticationTests` usa HTTP real em porta aleatória e PostgreSQL temporário para testar login válido/inválido, normalização do e-mail, persistência do SecurityContext entre requisições, troca do identificador da sessão, logout, renovação de CSRF, respostas 401/403 e expiração. Somente a sessão do teste de expiração recebe timeout de um segundo; a configuração da aplicação é verificada como 1800 segundos. Os usuários e senhas são gerados aleatoriamente e removidos após cada teste. Os endpoints de apoio existem exclusivamente no código de teste.
@@ -103,11 +105,25 @@ Fluxo para o futuro React na mesma origem:
 3. Após login, consultar novamente `GET /api/auth/csrf`: o token anterior foi invalidado. Enviar o token atualizado nas operações que alteram estado, mantendo o cookie da sessão (`credentials: 'same-origin'` no fetch).
 4. Enviar `POST /api/auth/logout` com CSRF válido. O filtro nativo invalida a sessão, remove o cookie e retorna 204. Antes de outro login, obter novo token em `GET /api/auth/csrf`.
 
-O login consulta `UsuarioRepository`, normaliza o e-mail com `trim` e `Locale.ROOT` e converte o perfil persistido em autoridade `ROLE_<PERFIL>`. O `PasswordEncoder` gera `{bcrypt}` com custo 12; senhas acima de 72 **bytes UTF-8** são rejeitadas, nunca truncadas. No login, essa rejeição também retorna 401. Hashes sem identificador ou incompatíveis não autenticam. Não há cadastro, provisionamento ou geração automática de contas; o encoder está preparado para os próximos incrementos.
+O login consulta `UsuarioRepository`, normaliza o e-mail com `trim` e `Locale.ROOT` e converte o perfil persistido em autoridade `ROLE_<PERFIL>`. O `PasswordEncoder` gera `{bcrypt}` com custo 12; senhas acima de 72 **bytes UTF-8** são rejeitadas, nunca truncadas. No login, essa rejeição também retorna 401. Hashes sem identificador ou incompatíveis não autenticam. O cadastro público do incremento 5C reutiliza esse encoder; não há provisionamento ou geração automática de contas.
 
-O filtro nativo persiste o SecurityContext e troca o identificador da sessão após autenticação. As sessões ficam no servidor, expiram após 30 minutos de inatividade e não têm armazenamento distribuído; reinícios podem invalidá-las. GET de saúde e de CSRF são públicos; as demais rotas exigem autenticação, exceto o processamento nativo de login/logout. Acesso não autenticado retorna 401 e acesso negado retorna 403. Nas requisições inseguras, CSRF ausente/inválido resulta em 403 antes da autenticação. Os erros dos filtros não incluem detalhes internos; ProblemDetail nativo permanece nos erros do Spring MVC.
+O filtro nativo persiste o SecurityContext e troca o identificador da sessão após autenticação. As sessões ficam no servidor, expiram após 30 minutos de inatividade e não têm armazenamento distribuído; reinícios podem invalidá-las. GET de saúde e de CSRF são públicos; as demais rotas exigem autenticação, exceto o POST de cadastro e o processamento nativo de login/logout. Acesso não autenticado retorna 401 e acesso negado retorna 403. Nas requisições inseguras, CSRF ausente/inválido resulta em 403 antes da autenticação. Os erros dos filtros não incluem detalhes internos; ProblemDetail nativo permanece nos erros do Spring MVC.
 
 Cookies usam `HttpOnly` e `SameSite=Lax`. **Em produção, HTTPS e o perfil `prod` são obrigatórios**: defina `SPRING_PROFILES_ACTIVE=prod`; [application-prod.properties](src/main/resources/application-prod.properties) força `Secure`, inclusive quando TLS termina em proxy. Não desabilite essa propriedade em produção. O perfil padrão permite HTTP local. Certificados, terminação TLS e confiança em cabeçalhos do proxy precisam ser configurados e validados na implantação; não foram implantados neste incremento. React e API devem permanecer na mesma origem; CORS entre origens não foi habilitado.
+
+## Cadastro público de estudantes — incremento 5C
+
+Envie `POST /api/auth/register` com `Content-Type: application/json`, contendo **somente** `email` e `password`. Obtenha antes o token em `GET /api/auth/csrf` e envie o cabeçalho indicado na resposta, preservando o cookie da mesma sessão. Atributos extras, inclusive `perfil`, `id` e `passwordHash`, são rejeitados com 400, não ignorados.
+
+- E-mail obrigatório, validado por Bean Validation e limitado a 254 caracteres **após** `trim` e lowercase com `Locale.ROOT`.
+- Senha obrigatória e não branca, com pelo menos oito caracteres Unicode (pontos de código) e no máximo 72 bytes UTF-8. Nenhuma normalização é aplicada à senha, inclusive espaços nas extremidades.
+- Sucesso: **201**, corpo vazio. O backend atribui exclusivamente `ESTUDANTE` e persiste somente o hash `{bcrypt}` de custo 12.
+- E-mail duplicado: **409**, inclusive sob concorrência. Dados inválidos ou atributos extras: **400**. Esses erros usam ProblemDetail sem valores de entrada ou detalhes internos. CSRF ausente/inválido: **403**; tipo de conteúdo incompatível: **415**.
+- O cadastro **não autentica**: realize o login explícito pelo fluxo descrito acima. Não há provisionamento administrativo ou atribuição de perfil pelo cliente.
+
+O controller recebe um DTO de entrada; o service transacional reutiliza `UsuarioRepository`, `Usuario` e `PasswordEncoder`. `saveAndFlush` faz a restrição PostgreSQL `uk_users_email` ser verificada dentro da transação; somente essa violação de unicidade é convertida em conflito. Não há verificação prévia usada como garantia de unicidade, nova migração ou mudança nas regras de sessão/login/logout. Um handler local ao controller trata o conflito; os demais erros MVC mantêm o tratamento nativo, sem advice genérico.
+
+`StudentRegistrationTests` usa HTTP real e PostgreSQL 18.6 temporário via Testcontainers. Cobre persistência como estudante, verificação do hash, login posterior, ausência de login automático, normalização, duplicidade sequencial/concorrente, limites e entradas inválidas, CSRF e rejeição de atributos extras. Também verifica que respostas e logs capturados não contêm as senhas e hashes dos testes. O DTO oculta a senha na serialização e em `toString`; não habilite logs de corpos HTTP ou de parâmetros SQL que capturem credenciais. Os testes MVC anteriores continuam isolados do banco e agora selecionam explicitamente seu controller de teste.
 
 ## Estado atual
 
@@ -118,7 +134,7 @@ O módulo `identidade` contém `Usuario`, `Perfil` e `UsuarioRepository`. A enti
 Ainda não foram implementados:
 
 - Entidades e regras de reservas, recursos e movimentações.
-- Cadastro e provisionamento administrativo.
+- Provisionamento administrativo.
 - Autorizações específicas das futuras operações de negócio e alteração de perfis.
 - Endpoints REST de domínio.
 

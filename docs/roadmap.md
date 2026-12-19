@@ -38,7 +38,7 @@
   - Spring Boot Actuator expõe somente `/actuator/health`, sem detalhes ou componentes; descoberta e probes desabilitadas.
   - Resposta HTTP 200 com status `UP` e ausência de rotas administrativas verificadas com MockMvc e PostgreSQL temporário.
   - Nove testes aprovados (0 falhas, 0 erros); instruções de consulta documentadas no README do backend.
-- [ ] Implementar cadastro e autenticação mínimos com Spring Security por sessões HTTP, logout com invalidação e proteção CSRF.
+- [x] Implementar cadastro e autenticação mínimos com Spring Security por sessões HTTP, logout com invalidação e proteção CSRF.
 - [x] Incremento 5A — Persistir usuários com Spring Data JPA e Flyway.
   - Módulo identidade com Usuario, Perfil e UsuarioRepository; id Long, e-mail normalizado e único, hash obrigatório de até 255 caracteres e um perfil por usuário.
   - V1 cria users com BIGINT IDENTITY e restrições de integridade; Hibernate valida o esquema, com open-in-view desabilitado.
@@ -50,7 +50,13 @@
   - Cookies HttpOnly e SameSite=Lax; perfil prod obriga Secure e deve ser usado com HTTPS em produção.
   - 37 testes aprovados (0 falhas, 0 erros, 0 ignorados): 24 anteriores preservados, nove cenários HTTP de autenticação com PostgreSQL 18.6 temporário, três testes do encoder e um do cookie de produção.
   - Persistência do SecurityContext, fixação, expiração, logout e rejeição de tokens antigos verificados com HTTP real e Spring Security 7.1.2 gerenciado pelo Boot.
-  - Cadastro, provisionamento administrativo, alteração de perfis, autorizações de negócio e validação React/HTTPS implantado continuam pendentes; a Fase 1 permanece em andamento.
+  - Ao concluir o 5B, cadastro, provisionamento administrativo, alteração de perfis, autorizações de negócio e validação React/HTTPS implantado permaneciam pendentes; o cadastro é tratado no 5C abaixo.
+- [x] Incremento 5C — Cadastrar estudantes publicamente.
+  - POST /api/auth/register recebe JSON somente com email e password, exige CSRF e retorna 201 sem credenciais; não realiza login automático e atribui exclusivamente ESTUDANTE no backend.
+  - DTO com Bean Validation: e-mail normalizado com trim e Locale.ROOT, válido e limitado a 254 caracteres; senha não normalizada, não branca, com mínimo de oito caracteres Unicode e máximo de 72 bytes UTF-8. Atributos extras são rejeitados com 400.
+  - Service transacional reutiliza entidade, repositório e encoder BCrypt custo 12; a restrição UNIQUE existente garante a duplicidade, inclusive concorrente, traduzida em 409 com ProblemDetail. Sem nova migração ou dependência.
+  - 63 testes aprovados (0 falhas, 0 erros, 0 ignorados): 37 anteriores e 26 novos, com HTTP real e PostgreSQL 18.6 temporário via Testcontainers. Verificados login após cadastro, hash, concorrência (201/409 e uma conta), CSRF, validação e ausência de senhas/hashes em respostas e logs capturados.
+  - Provisionamento administrativo, alteração de perfis, autorizações de negócio e validação React/HTTPS implantado continuam pendentes; a Fase 1 permanece em andamento.
 - [ ] Verificar cookies seguros, integração React/API na mesma origem quando aplicável e tratamento de sessões expiradas.
 - [ ] Estabelecer perfis `ESTUDANTE`, `PROFESSOR`, `ADMINISTRADOR`, proibir autoatribuição privilegiada e definir inicialização segura do primeiro administrador.
 - [ ] Testar autenticação, autorização básica, persistência e migrações.
