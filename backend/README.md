@@ -66,6 +66,12 @@ Os testes com MockMvc no contexto completo verificam o status HTTP 200, a respos
 
 ## Testes
 
+Validação do incremento 5B: `.\mvnw.cmd clean verify` aprovado com Docker ativo — **37 testes, 0 falhas, 0 erros e 0 ignorados**, preservando os 24 anteriores. Nenhum teste acessa o banco de desenvolvimento.
+
+`SessionAuthenticationTests` usa HTTP real em porta aleatória e PostgreSQL temporário para testar login válido/inválido, normalização do e-mail, persistência do SecurityContext entre requisições, troca do identificador da sessão, logout, renovação de CSRF, respostas 401/403 e expiração. Somente a sessão do teste de expiração recebe timeout de um segundo; a configuração da aplicação é verificada como 1800 segundos. Os usuários e senhas são gerados aleatoriamente e removidos após cada teste. Os endpoints de apoio existem exclusivamente no código de teste.
+
+`Utf8BCryptPasswordEncoderTests` verifica identificador, custo, salt e limite UTF-8 sem truncamento. `ProductionSessionCookieTests` verifica o cabeçalho real do cookie com o perfil `prod`; não substitui a validação de uma implantação HTTPS com proxy. Os testes MVC existentes continuam com a configuração de segurança ativa, usuário simulado e CSRF válido, sem carregar banco ou contêineres.
+
 `ValidationProblemDetailTests` usa `@WebMvcTest` e MockMvc para verificar corpo válido, campo obrigatório inválido, JSON malformado e método HTTP não permitido. Controller e DTO existem somente nos testes. Os erros verificam `application/problem+json` e os campos RFC 9457, usando o tratamento nativo habilitado por `spring.mvc.problemdetails.enabled=true`, sem advice próprio. Essa camada verifica a ausência de DataSource, Flyway e contêineres no contexto e não exige Docker. Para executá-la isoladamente: `.\mvnw.cmd -Dtest=ValidationProblemDetailTests test`.
 
 Os testes com `@SpringBootTest` preservam `contextLoads` e verificam a conexão JDBC com `SELECT 1`, V1 aplicada, nenhuma migração pendente e validação do Flyway. `UsuarioRepositoryTests` verifica persistência e consulta após limpar o contexto JPA, normalização e unicidade do e-mail, os três perfis, campos obrigatórios e armazenamento inalterado do hash até 255 caracteres. Restrições também são exercitadas diretamente via JDBC; os dados de teste são revertidos por transação.
@@ -84,7 +90,24 @@ Validações realizadas em 04/11/2026, no Windows 11:
 - Comunicação HTTP verificada na porta 8080.
 - Encerramento do servidor verificado.
 
-A rota `/` retorna HTTP 404; o endpoint de saúde está disponível em `/actuator/health`.
+A rota `/` exige autenticação (401 sem sessão); não há página ou endpoint de domínio nessa rota. O endpoint de saúde permanece público em `/actuator/health`.
+
+## Autenticação por sessão — incremento 5B
+
+Spring Security é gerenciado pelo BOM do Spring Boot 4.1.2 (Security 7.1.2), com os starters `spring-boot-starter-security` e `spring-boot-starter-security-test`, sem versões explícitas.
+
+Fluxo para o futuro React na mesma origem:
+
+1. Consultar `GET /api/auth/csrf`, preservando cookies. A resposta sem cache contém `token`, `headerName` e `parameterName`. O token fica na sessão e usa a proteção nativa contra BREACH.
+2. Enviar `POST /api/auth/login` com `Content-Type: application/x-www-form-urlencoded`, parâmetros `email` e `password` (por exemplo, com `URLSearchParams`) e o token no cabeçalho indicado por `headerName`. Não enviar credenciais pela URL. O sucesso retorna 204; credenciais inválidas retornam 401, sem redirecionamentos.
+3. Após login, consultar novamente `GET /api/auth/csrf`: o token anterior foi invalidado. Enviar o token atualizado nas operações que alteram estado, mantendo o cookie da sessão (`credentials: 'same-origin'` no fetch).
+4. Enviar `POST /api/auth/logout` com CSRF válido. O filtro nativo invalida a sessão, remove o cookie e retorna 204. Antes de outro login, obter novo token em `GET /api/auth/csrf`.
+
+O login consulta `UsuarioRepository`, normaliza o e-mail com `trim` e `Locale.ROOT` e converte o perfil persistido em autoridade `ROLE_<PERFIL>`. O `PasswordEncoder` gera `{bcrypt}` com custo 12; senhas acima de 72 **bytes UTF-8** são rejeitadas, nunca truncadas. No login, essa rejeição também retorna 401. Hashes sem identificador ou incompatíveis não autenticam. Não há cadastro, provisionamento ou geração automática de contas; o encoder está preparado para os próximos incrementos.
+
+O filtro nativo persiste o SecurityContext e troca o identificador da sessão após autenticação. As sessões ficam no servidor, expiram após 30 minutos de inatividade e não têm armazenamento distribuído; reinícios podem invalidá-las. GET de saúde e de CSRF são públicos; as demais rotas exigem autenticação, exceto o processamento nativo de login/logout. Acesso não autenticado retorna 401 e acesso negado retorna 403. Nas requisições inseguras, CSRF ausente/inválido resulta em 403 antes da autenticação. Os erros dos filtros não incluem detalhes internos; ProblemDetail nativo permanece nos erros do Spring MVC.
+
+Cookies usam `HttpOnly` e `SameSite=Lax`. **Em produção, HTTPS e o perfil `prod` são obrigatórios**: defina `SPRING_PROFILES_ACTIVE=prod`; [application-prod.properties](src/main/resources/application-prod.properties) força `Secure`, inclusive quando TLS termina em proxy. Não desabilite essa propriedade em produção. O perfil padrão permite HTTP local. Certificados, terminação TLS e confiança em cabeçalhos do proxy precisam ser configurados e validados na implantação; não foram implantados neste incremento. React e API devem permanecer na mesma origem; CORS entre origens não foi habilitado.
 
 ## Estado atual
 
@@ -95,8 +118,8 @@ O módulo `identidade` contém `Usuario`, `Perfil` e `UsuarioRepository`. A enti
 Ainda não foram implementados:
 
 - Entidades e regras de reservas, recursos e movimentações.
-- Cadastro, login e geração de hashes.
-- Autenticação e autorização.
+- Cadastro e provisionamento administrativo.
+- Autorizações específicas das futuras operações de negócio e alteração de perfis.
 - Endpoints REST de domínio.
 
 Essas funcionalidades serão desenvolvidas progressivamente, conforme o [roadmap do projeto](../docs/roadmap.md).

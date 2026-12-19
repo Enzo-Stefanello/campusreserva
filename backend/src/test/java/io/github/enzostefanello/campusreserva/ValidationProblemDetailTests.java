@@ -1,6 +1,7 @@
 package io.github.enzostefanello.campusreserva;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.hasEntry;
 import static org.hamcrest.Matchers.hasKey;
@@ -12,6 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import javax.sql.DataSource;
+import io.github.enzostefanello.campusreserva.identidade.SecurityConfiguration;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -31,8 +36,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.testcontainers.containers.GenericContainer;
 
 @WebMvcTest
-@Import(ValidationProblemDetailTests.ValidationController.class)
+@Import({ValidationProblemDetailTests.ValidationController.class, SecurityConfiguration.class})
+@WithMockUser
 class ValidationProblemDetailTests {
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     private static final String PATH = "/test/validation";
 
@@ -51,7 +60,7 @@ class ValidationProblemDetailTests {
 
     @Test
     void validBodySucceeds() throws Exception {
-        mockMvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post(PATH).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Campus\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Campus"));
@@ -59,13 +68,13 @@ class ValidationProblemDetailTests {
 
     @Test
     void invalidRequiredFieldReturnsProblemDetail() throws Exception {
-        assertProblem(mockMvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
+        assertProblem(mockMvc.perform(post(PATH).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\" \"}")), 400);
     }
 
     @Test
     void malformedJsonReturnsProblemDetail() throws Exception {
-        assertProblem(mockMvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
+        assertProblem(mockMvc.perform(post(PATH).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":")), 400);
     }
 
