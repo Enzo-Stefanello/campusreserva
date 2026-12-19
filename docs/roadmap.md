@@ -43,7 +43,14 @@
   - Módulo identidade com Usuario, Perfil e UsuarioRepository; id Long, e-mail normalizado e único, hash obrigatório de até 255 caracteres e um perfil por usuário.
   - V1 cria users com BIGINT IDENTITY e restrições de integridade; Hibernate valida o esquema, com open-in-view desabilitado.
   - Vinte e quatro testes aprovados, incluindo 15 casos de persistência e integridade em PostgreSQL 18.6 temporário e os nove testes anteriores.
-  - Cadastro, login, geração de hashes, autorização e provisionamento de administrador permanecem pendentes.
+  - Ao concluir o 5A, cadastro, login, geração de hashes, autorização e provisionamento de administrador permaneciam pendentes; a autenticação é tratada no 5B abaixo.
+- [x] Incremento 5B — Autenticar usuários com Spring Security e sessão HTTP.
+  - Login e logout pelos filtros nativos, sem redirecionamentos; consulta pelo e-mail normalizado e BCrypt com custo 12, identificador {bcrypt} e limite de 72 bytes UTF-8 sem truncamento.
+  - Sessões de 30 minutos com proteção contra fixação; CSRF na sessão, endpoint sem cache e renovação após login/logout. Saúde pública, demais rotas protegidas, respostas 401/403.
+  - Cookies HttpOnly e SameSite=Lax; perfil prod obriga Secure e deve ser usado com HTTPS em produção.
+  - 37 testes aprovados (0 falhas, 0 erros, 0 ignorados): 24 anteriores preservados, nove cenários HTTP de autenticação com PostgreSQL 18.6 temporário, três testes do encoder e um do cookie de produção.
+  - Persistência do SecurityContext, fixação, expiração, logout e rejeição de tokens antigos verificados com HTTP real e Spring Security 7.1.2 gerenciado pelo Boot.
+  - Cadastro, provisionamento administrativo, alteração de perfis, autorizações de negócio e validação React/HTTPS implantado continuam pendentes; a Fase 1 permanece em andamento.
 - [ ] Verificar cookies seguros, integração React/API na mesma origem quando aplicável e tratamento de sessões expiradas.
 - [ ] Estabelecer perfis `ESTUDANTE`, `PROFESSOR`, `ADMINISTRADOR`, proibir autoatribuição privilegiada e definir inicialização segura do primeiro administrador.
 - [ ] Testar autenticação, autorização básica, persistência e migrações.

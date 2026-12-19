@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -38,6 +39,7 @@ class CampusReservaApplicationTests {
     }
 
     @Test
+    @WithMockUser
     void actuatorDiscoveryAndAdministrativeEndpointsAreNotExposed() throws Exception {
         for (String path : new String[] {"/actuator", "/actuator/env", "/actuator/configprops",
                 "/actuator/beans", "/actuator/metrics", "/actuator/info", "/actuator/flyway",
