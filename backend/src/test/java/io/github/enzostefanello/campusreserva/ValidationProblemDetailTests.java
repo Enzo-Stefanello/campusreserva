@@ -35,7 +35,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.testcontainers.containers.GenericContainer;
 
-@WebMvcTest
+@WebMvcTest(controllers = ValidationProblemDetailTests.ValidationController.class)
 @Import({ValidationProblemDetailTests.ValidationController.class, SecurityConfiguration.class})
 @WithMockUser
 class ValidationProblemDetailTests {
