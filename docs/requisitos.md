@@ -99,4 +99,4 @@ A estratégia de transações e o esquema de dados dos fluxos de reserva, o proc
 - **Implementado:** persistência de usuários com PostgreSQL e Flyway (5A); sessão HTTP, CSRF e logout (5B); cadastro público restrito a estudantes (5C); provisionamento inicial de administrador (5D); alteração administrativa de perfis (5E).
 - **Validado no backend:** 87 testes aprovados na execução local do 5E, com PostgreSQL temporário via Testcontainers nas integrações. A autorização básica de identidade não implica cobertura das regras de autorização de reservas.
 - **Planejado:** integração React/API e verificação em navegador na Fase 5; validação da implantação com HTTPS e proxy na Fase 6.
-- **Arquitetura e roadmap:** consolidados na Fase 0; Fase 1 em andamento até a validação final do 1F.
+- **Arquitetura e roadmap:** consolidados na Fase 0; Fase 1 concluída após a validação final do 1F em 22/12/2026.
