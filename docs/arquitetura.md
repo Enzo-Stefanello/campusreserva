@@ -1,6 +1,6 @@
 # Arquitetura do CampusReserva
 
-> **Status:** arquitetura alinhada ao MVP acadêmico; backend implementado e validado localmente até o 5E. A Fase 1 permanece em andamento até a validação final do 1F.
+> **Status:** arquitetura alinhada ao MVP acadêmico; backend implementado e validado localmente até o 5E. A Fase 1 foi concluída em 22/12/2026 com a validação final do 1F.
 > **Fontes funcionais:** [requisitos](./requisitos.md) e [RN-01 a RN-20](./regras-de-negocio.md). As regras aprovadas prevalecem sobre exemplos deste documento.
 
 ## 1. Objetivo arquitetural
@@ -200,4 +200,4 @@ Os critérios de sessão, logout e CSRF foram exercitados no backend com Spring 
 
 A Fase 0 foi concluída. Na Fase 1, o módulo de identidade implementa persistência de usuários com JPA, PostgreSQL e Flyway (5A), sessão HTTP, CSRF e logout (5B), cadastro público de estudantes (5C), provisionamento inicial de administrador por console (5D) e gerenciamento administrativo de perfis (5E). A alteração de perfil revalida a autorização no banco, bloqueia autorrebaixamento e serializa alterações concorrentes. Sessões existentes não ganham automaticamente autoridades novas. Veja os contratos no [README do backend](../backend/README.md).
 
-Recursos, reservas e movimentações permanecem planejados; o fechamento da Fase 1 depende da validação final do 1F.
+Recursos, reservas e movimentações permanecem planejados; a Fase 1 foi encerrada após a validação final do 1F.
