@@ -142,6 +142,24 @@ O código de saída 0 indica que a criação foi confirmada; recusas e erros ret
 
 O lock transacional serializa execuções do comando no mesmo PostgreSQL. Ele não controla escritas diretas no banco nem registra permanentemente que o provisionamento já ocorreu: se não restar nenhum administrador, o comando poderá ser usado novamente. Em implantação sem terminal interativo, a operação exige uma sessão de manutenção restrita, fora da inicialização normal.
 
+## Gerenciamento seguro de perfis — incremento 5E
+
+`PATCH /api/admin/users/{id}/role` altera o perfil de um usuário. Envie `Content-Type: application/json` e um corpo como `{"perfil":"PROFESSOR"}`. Os perfis são `ESTUDANTE`, `PROFESSOR` e `ADMINISTRADOR`. A requisição exige sessão autenticada com `ROLE_ADMINISTRADOR` e token CSRF válido no cabeçalho indicado por `GET /api/auth/csrf`.
+
+| HTTP | Resultado |
+| --- | --- |
+| 204 | Perfil atualizado; resposta sem corpo. |
+| 400 | Perfil ausente ou inválido, JSON malformado ou ID em formato inválido. |
+| 401 | Sessão não autenticada em uma requisição com CSRF válido. |
+| 403 | CSRF ausente ou inválido, falta de permissão administrativa ou tentativa de autorrebaixamento. |
+| 404 | Usuário-alvo não encontrado. |
+
+Dentro da transação, o serviço confirma no PostgreSQL que o solicitante ainda é administrador. Um lock consultivo transacional serializa as alterações de perfil e as coordena com o provisionamento inicial. Um administrador não pode remover o próprio perfil administrativo; tentativas concorrentes de rebaixamento mútuo não deixam o sistema sem administradores.
+
+Sessões existentes não ganham novas autoridades automaticamente: é preciso fazer novo login para usar o perfil concedido. Se o perfil administrativo for revogado, a sessão antiga não pode alterar perfis, mesmo que ainda carregue a autoridade anterior.
+
+Resultado local: **87 testes aprovados**, incluindo 16 novos casos do 5E com PostgreSQL temporário via Testcontainers.
+
 ## Estado atual
 
 O módulo `identidade` contém `Usuario`, `Perfil` e `UsuarioRepository`. A entidade possui somente `id` Long, `email`, `passwordHash` e um `perfil`. O e-mail é normalizado com `trim` e lowercase independente do locale; consultas por e-mail recebem o valor já normalizado. O hash é obrigatório e armazenado sem alteração, com limite de 255 caracteres. A persistência não gera hashes nem comprova sua validade criptográfica; valores usados nos testes são apenas dados sintéticos.
@@ -151,7 +169,7 @@ O módulo `identidade` contém `Usuario`, `Perfil` e `UsuarioRepository`. A enti
 Ainda não foram implementados:
 
 - Entidades e regras de reservas, recursos e movimentações.
-- Autorizações específicas das futuras operações de negócio e alteração de perfis.
+- Autorizações específicas das futuras operações de negócio.
 - Endpoints REST de domínio.
 
 Essas funcionalidades serão desenvolvidas progressivamente, conforme o [roadmap do projeto](../docs/roadmap.md).

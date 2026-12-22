@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProvisionamentoAdminService {
 
     // Stable application-specific key shared by every run against the same database.
-    private static final long LOCK_KEY = 0x43414D505553000DL;
+    static final long LOCK_KEY = 0x43414D505553000DL;
 
     private final UsuarioRepository usuarios;
     private final JdbcTemplate jdbc;
