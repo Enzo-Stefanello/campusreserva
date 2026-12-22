@@ -1,6 +1,6 @@
 # Requisitos do CampusReserva
 
-> **Status:** requisitos funcionais do MVP acadêmico definidos; funcionalidades ainda não implementadas nem validadas por testes.  
+> **Status:** requisitos funcionais do MVP acadêmico definidos. O backend de identidade foi implementado e testado até o 5E; os fluxos de recursos, reservas e movimentações permanecem planejados.
 > **Referência normativa:** [RN-01 a RN-20 — regras de negócio consolidadas](./regras-de-negocio.md) (versão 1.0 de 04/11/2026). Em caso de dúvida sobre prazos, permissões, transições ou exceções, consultar o documento de regras de negócio.
 
 ## 1. Objetivo e escopo
@@ -91,10 +91,12 @@ O fechamento funcional das RN-01 a RN-20 não resolve automaticamente todos os c
 3. Registro de movimentações físicas fora do expediente e lançamentos retrospectivos.
 4. Necessidade ou não de intervalo operacional entre empréstimos consecutivos.
 
-A estratégia de transações, esquema definitivo de dados, processamento de expirações e representação técnica de instantes serão escolhidos e testados durante o projeto técnico, não considerados funcionalidades já existentes. A autenticação por sessão HTTP com proteção CSRF está aprovada, mas ainda não foi implementada nem testada.
+A estratégia de transações e o esquema de dados dos fluxos de reserva, o processamento de suas expirações e a representação técnica de instantes serão definidos e testados nos incrementos correspondentes. A autenticação por sessão HTTP com proteção CSRF já foi implementada e testada no backend.
 
 ## 8. Situação da implementação
 
 - **Regras de negócio:** consolidadas e aprovadas em nível funcional, com casos de borda explicitados.
-- **Código, migrações e testes:** backend inicial implementado e validado com teste de carregamento do contexto; migrações e funcionalidades de negócio ainda não implementadas nem testadas.
-- **Arquitetura e roadmap:** consolidados na Fase 0; Fase 1 em andamento, com o primeiro incremento integrado à `main`.
+- **Implementado:** persistência de usuários com PostgreSQL e Flyway (5A); sessão HTTP, CSRF e logout (5B); cadastro público restrito a estudantes (5C); provisionamento inicial de administrador (5D); alteração administrativa de perfis (5E).
+- **Validado no backend:** 87 testes aprovados na execução local do 5E, com PostgreSQL temporário via Testcontainers nas integrações. A autorização básica de identidade não implica cobertura das regras de autorização de reservas.
+- **Planejado:** integração React/API e verificação em navegador na Fase 5; validação da implantação com HTTPS e proxy na Fase 6.
+- **Arquitetura e roadmap:** consolidados na Fase 0; Fase 1 em andamento até a validação final do 1F.

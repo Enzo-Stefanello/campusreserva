@@ -18,7 +18,7 @@
 
 **Entrega da Fase 0:** baseline funcional aprovada, arquitetura conceitual e roadmap documentados, stack escolhida e ferramentas locais verificadas. **Não foram realizados build do Spring Boot, testes da aplicação ou integração Spring Boot ↔ PostgreSQL.** O Maven Wrapper, as dependências do projeto e a autenticação serão implementados na Fase 1.
 
-## Fase 1 — Backend inicial, banco e acesso seguro (em andamento)
+## Fase 1 — Backend inicial, banco e acesso seguro (concluída)
 
 - [x] Criar a aplicação Spring Boot com versões verificadas.
   - Backend inicializado com Java 25, Spring Boot 4.1.2 e Maven Wrapper 3.9.16.
@@ -65,12 +65,19 @@
   - `PATCH /api/admin/users/{id}/role` recebe JSON com `perfil` e exige autenticação, `ROLE_ADMINISTRADOR` e CSRF válido. Respostas: 204 para sucesso, 400 para entrada inválida, 401 sem autenticação com CSRF válido, 403 para acesso negado ou falha de CSRF e 404 para usuário-alvo inexistente.
   - Autorrebaixamento proibido; a autorização administrativa é revalidada no banco dentro da transação. O lock consultivo serializa as alterações concorrentes de perfil.
   - Sessões existentes não recebem novas autoridades automaticamente; sessão antiga com perfil administrativo revogado não pode alterar perfis.
-  - Resultado local: 87 testes aprovados, incluindo 16 novos casos do 5E com PostgreSQL temporário via Testcontainers. A Fase 1 permanece em andamento.
-- [ ] Verificar cookies seguros, integração React/API na mesma origem quando aplicável e tratamento de sessões expiradas.
+  - Resultado local do 5E: 87 testes aprovados, incluindo 16 novos casos com PostgreSQL temporário via Testcontainers.
+- [x] Verificar cookies e sessões no backend.
+  - Testes por HTTP verificaram `HttpOnly` e `SameSite=Lax` em ambiente local, `Secure` no cabeçalho com perfil `prod`, proteção contra fixação, logout e expiração por inatividade. O teste do cabeçalho não valida TLS ou proxy; a expiração é exercitada com tempo reduzido em uma sessão de teste.
 - [x] Estabelecer perfis `ESTUDANTE`, `PROFESSOR`, `ADMINISTRADOR`, proibir autoatribuição privilegiada e definir inicialização segura do primeiro administrador.
-- [ ] Testar autenticação, autorização básica, persistência e migrações.
+- [x] Testar autenticação, autorização básica, persistência e migrações.
+  - Cobertura automatizada de login, rotas protegidas, CSRF, perfis e revogação; persistência e restrições de usuários, conexão JDBC, V1 aplicada e validada e ausência de migrações pendentes.
+- [x] Incremento 1F — Validar a revisão final e encerrar a Fase 1.
 
 **Aceite:** backend inicia localmente; banco e migrações funcionam; autenticação e rotas protegidas são testadas; credenciais não são versionadas.
+
+**Encerramento da Fase 1 — 22/12/2026:** a suíte foi reexecutada localmente no 1F: 87 testes aprovados, 0 falhas, 0 erros e 0 testes ignorados, com `BUILD SUCCESS`. PostgreSQL 18.6 local saudável e Spring Boot inicializado com conexão ao PostgreSQL. `GET /actuator/health` retornou HTTP 200 (`UP`) e `GET /` sem autenticação retornou HTTP 401.
+
+A integração React/API em navegador permanece na Fase 5; a validação HTTPS/proxy e o CI permanecem na Fase 6.
 
 ## Fase 2 — Recursos e disponibilidade básica
 
@@ -118,6 +125,7 @@
 - [ ] Criar interface administrativa mínima para recursos, manutenção, retirada/devolução e análise.
 - [ ] Tratar carregamento, sucesso, validação, conflito, acesso negado e estados de reserva.
 - [ ] Validar os fluxos integrados mais importantes.
+- [ ] Validar a integração React/API na mesma origem e, no navegador, o comportamento dos cookies, a renovação do CSRF e o tratamento de sessões expiradas.
 
 **Aceite:** estudante, professor e administrador conseguem realizar seus fluxos autorizados no navegador; ações proibidas são negadas pelo backend.
 
@@ -129,6 +137,7 @@
 - [ ] Gerar documentação OpenAPI e instruções reproduzíveis.
 - [ ] Registrar exemplos de uso e capturas de tela **reais**.
 - [ ] Avaliar deploy demonstrável, considerando custo e simplicidade.
+- [ ] Validar a implantação HTTPS com proxy, incluindo terminação TLS, cabeçalhos encaminhados e cookie seguro.
 - [ ] Revisar README e documentação final, distinguindo implementado de planejado.
 
 **Aceite:** aplicação demonstrável, fluxos testados, documentação coerente com o código e configuração reproduzível.

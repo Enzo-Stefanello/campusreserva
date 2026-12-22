@@ -6,9 +6,10 @@ Backend do CampusReserva, aplicação para gerenciamento de reservas de laborat�
 
 - Java 25 LTS
 - Spring Boot 4.1.2
-- Spring MVC
+- Spring MVC, Bean Validation, Spring Data JPA, Spring Security e Actuator
+- PostgreSQL 18.6, JDBC e Flyway
 - Apache Maven 3.9.16, utilizando Maven Wrapper
-- JUnit e infraestrutura de testes do Spring Boot
+- JUnit, Mockito, MockMvc e Testcontainers
 
 ## Pré-requisitos
 
@@ -65,6 +66,8 @@ Com a aplicação e o banco disponíveis, consulte `Invoke-RestMethod http://loc
 Os testes com MockMvc no contexto completo verificam o status HTTP 200, a resposta limitada a `status: UP` e a ausência de rotas administrativas e de descoberta. Esses testes continuam integrados à suíte com PostgreSQL temporário e aos quatro testes MVC isolados.
 
 ## Testes
+
+Resultado local do 5E: `.\mvnw.cmd clean verify` aprovou **87 testes** (71 anteriores e 16 novos), sem falhas, erros ou ignorados. Os testes de integração usam PostgreSQL temporário via Testcontainers. Este é o resultado do 5E, não a validação final do 1F.
 
 Validação do incremento 5C: `.\mvnw.cmd clean verify` aprovado com Docker ativo — **63 testes, 0 falhas, 0 erros e 0 ignorados**: os 37 anteriores e 26 novos cenários de cadastro. Integrações usam somente PostgreSQL temporário via Testcontainers, sem acesso ao banco de desenvolvimento.
 
@@ -161,6 +164,8 @@ Sessões existentes não ganham novas autoridades automaticamente: é preciso fa
 Resultado local: **87 testes aprovados**, incluindo 16 novos casos do 5E com PostgreSQL temporário via Testcontainers.
 
 ## Estado atual
+
+A Fase 1 segue em andamento até a validação final do 1F. Os fluxos de identidade dos incrementos 5A–5E estão implementados. Os testes do backend verificaram `HttpOnly` e `SameSite=Lax` em HTTP local, `Secure` no cabeçalho emitido pelo perfil `prod`, troca do identificador da sessão, expiração por inatividade e logout com invalidação. O teste de `Secure` não usa HTTPS real. A integração React/API e os testes em navegador ficam para a Fase 5; a validação da implantação HTTPS com proxy fica para a Fase 6.
 
 O módulo `identidade` contém `Usuario`, `Perfil` e `UsuarioRepository`. A entidade possui somente `id` Long, `email`, `passwordHash` e um `perfil`. O e-mail é normalizado com `trim` e lowercase independente do locale; consultas por e-mail recebem o valor já normalizado. O hash é obrigatório e armazenado sem alteração, com limite de 255 caracteres. A persistência não gera hashes nem comprova sua validade criptográfica; valores usados nos testes são apenas dados sintéticos.
 

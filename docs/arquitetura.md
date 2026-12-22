@@ -1,6 +1,6 @@
 # Arquitetura do CampusReserva
 
-> **Status:** arquitetura conceitual alinhada ao MVP acadêmico; **backend inicial implementado e validado, com o primeiro incremento da Fase 1 integrado à `main`**. As demais funcionalidades permanecem planejadas.
+> **Status:** arquitetura alinhada ao MVP acadêmico; backend implementado e validado localmente até o 5E. A Fase 1 permanece em andamento até a validação final do 1F.
 > **Fontes funcionais:** [requisitos](./requisitos.md) e [RN-01 a RN-20](./regras-de-negocio.md). As regras aprovadas prevalecem sobre exemplos deste documento.
 
 ## 1. Objetivo arquitetural
@@ -105,13 +105,13 @@ Reservas consecutivas e procedimentos de desativação com reservas futuras perm
 
 ### Decisão arquitetural aprovada: sessão HTTP com cookie seguro
 
-**Status:** aprovada na Fase 0; **não implementada ou testada**.
+**Status:** aprovada na Fase 0, implementada no 5B e validada no backend. Integração com React e validação da implantação ainda pendentes.
 
 **Contexto:** o CampusReserva é uma aplicação web acadêmica com React no navegador, API Spring Boot, um backend inicialmente único e três perfis de acesso. Não há exigência de clientes móveis, provedores externos de identidade ou microsserviços.
 
 **Decisão:** utilizar **autenticação stateful por sessão HTTP**, com **Spring Security** gerenciando o contexto de segurança; o navegador mantém um cookie que identifica a sessão, sem armazenar credenciais ou autorizações como fonte confiável do lado do cliente. **Não utilizar JWT próprio para autenticação no MVP.**
 
-#### Fluxo esperado
+#### Fluxo da sessão
 
 1. Usuário envia credenciais ao endpoint de login, sob HTTPS na implantação.
 2. O backend valida as credenciais, aplica proteções de autenticação e estabelece a sessão.
@@ -125,9 +125,9 @@ Reservas consecutivas e procedimentos de desativação com reservas futuras perm
 - **Transporte:** HTTPS obrigatório em produção. Ambiente local poderá usar `localhost` e configuração apropriada de desenvolvimento, sem enfraquecer as exigências de produção.
 - **CSRF:** proteção **habilitada** nas requisições que alteram estado, incluindo login e logout conforme a estratégia escolhida. O frontend React deverá obter e enviar o token CSRF da forma suportada pelo Spring Security para SPA, inclusive após mudanças de sessão; **não confundir cookie de sessão `HttpOnly` com o mecanismo de disponibilização do token CSRF ao frontend**.
 - **CORS e origem:** preferir **React e API na mesma origem** na implantação (por exemplo, frontend em `/` e backend em `/api`), reduzindo a necessidade de credenciais cross-origin; usar proxy local de desenvolvimento se apropriado. Caso sejam necessárias origens distintas, revisar CORS, cookies e CSRF antes de publicar.
-- **Sessão:** preservar a proteção contra fixação de sessão oferecida pelo Spring Security; expirar sessões inativas e tratar autenticação ausente/expirada com respostas coerentes para a API. **30 minutos de inatividade é um valor inicial proposto, ainda sujeito à definição durante a implementação**.
+- **Sessão:** a implementação protege contra fixação, expira sessões após **30 minutos de inatividade** e rejeita acesso protegido sem sessão válida.
 - **Armazenamento:** para o MVP com uma instância de backend, usar inicialmente sessões mantidas no servidor sem infraestrutura distribuída adicional; reinícios podem invalidar sessões. Não adicionar Redis ou Spring Session sem necessidade real.
-- **Senhas:** armazenar somente hashes seguros, nunca senhas em texto puro; decidir configuração concreta de `PasswordEncoder` e validações na fase de implementação.
+- **Senhas:** armazenar somente hashes, nunca senhas em texto puro. A implementação usa `PasswordEncoder` com BCrypt de custo 12 e rejeita senhas acima de 72 bytes UTF-8 sem truncamento.
 - **Autorização:** perfis `ESTUDANTE`, `PROFESSOR`, `ADMINISTRADOR` verificados no servidor; usuários comuns só acessam suas reservas, e operações de movimentação, manutenção, encerramento, retificação e alteração de perfil exigem autorização administrativa.
 - **Cadastro e administração:** cadastro público não pode atribuir papéis privilegiados; primeiro administrador é provisionado por procedimento seguro, sem credenciais versionadas.
 - **Segredos:** não versionar credenciais, senhas, chaves ou tokens.
@@ -140,7 +140,7 @@ Reservas consecutivas e procedimentos de desativação com reservas futuras perm
 
 **Alternativa não escolhida:** JWT Bearer; seria viável, mas exigiria decisões adicionais de armazenamento, renovação e revogação sem benefício claro para o atual escopo acadêmico.
 
-#### Critérios de aceitação para implementação futura
+#### Critérios de aceitação do MVP
 
 - Login com credenciais válidas estabelece sessão; credenciais inválidas não autenticam.
 - Sem sessão válida, endpoints protegidos rejeitam a operação.
@@ -153,7 +153,7 @@ Reservas consecutivas e procedimentos de desativação com reservas futuras perm
 - Cookies de sessão têm as proteções esperadas na implantação HTTPS.
 - Não há segredos versionados no repositório.
 
-**Referência técnica para implementação:** documentação oficial do Spring Security em gerenciamento de sessões, logout e CSRF para aplicações SPA. A configuração exata será testada com Spring Boot 4.1.2/Spring Security gerenciado pelo Boot.
+Os critérios de sessão, logout e CSRF foram exercitados no backend com Spring Boot 4.1.2 e Spring Security gerenciado pelo Boot. A autorização sobre reservas ainda é planejada. O backend validou os atributos `HttpOnly`, `SameSite=Lax` e a emissão de `Secure` no perfil `prod`, sem validar TLS ou proxy. React/API e comportamento em navegador ficam para a Fase 5; HTTPS e proxy na implantação, para a Fase 6.
 
 ## 8. Tempo e operações assíncronas
 
@@ -162,13 +162,17 @@ Reservas consecutivas e procedimentos de desativação com reservas futuras perm
 - A expiração de reservas de equipamentos deve funcionar mesmo quando nenhuma rotina é executada no segundo exato do vencimento; o mecanismo técnico (verificação sob demanda e/ou tarefa agendada) está por decidir.
 - Períodos de manutenção e registros físicos históricos exigem rastreabilidade temporal para verificar impedimentos que existiram durante a janela de retirada.
 
-## 9. Qualidade e testes planejados
+## 9. Qualidade e testes
+
+**Executados localmente no 5E:** 87 testes aprovados, incluindo 16 novos de gerenciamento de perfis. A suíte cobre o módulo identidade, migração Flyway, integração com PostgreSQL temporário via Testcontainers, saúde e validação MVC.
+
+**Planejados:**
 
 - **JUnit e Mockito:** regras isoladas de períodos, cotas, autorização e máquina de estados.
-- **Testes de integração:** Spring Boot, PostgreSQL e migrações com dados reais de teste.
+- **Testes de integração de domínio:** Spring Boot e PostgreSQL com dados de teste de recursos, reservas e movimentações.
 - **Testes concorrentes:** confirmar que duas requisições disputando o mesmo equipamento ou limite de cota não violam integridade.
-- **Testes de segurança:** tentar acessar reservas de terceiros, cadastrar perfis privilegiados e executar ações administrativas sem autorização.
-- **Testes de autenticação:** login válido/inválido, sessão expirada, logout com invalidação, cookies sob HTTPS e CSRF em alterações de estado.
+- **Testes de segurança de domínio:** verificar isolamento de reservas de terceiros e autorização das futuras operações administrativas.
+- **Testes de integração e implantação:** fluxo de sessão e CSRF no navegador com React/API (Fase 5); cookies sob HTTPS e proxy na implantação (Fase 6).
 - **Testes de regras temporais:** limites inclusivos/exclusivos, 5 e 30 minutos, 15 minutos de retirada, 336 horas, horário institucional.
 - **GitHub Actions:** executar verificações automatizadas quando o projeto estiver implementado.
 - **OpenAPI:** documentar a API real, não endpoints ainda inexistentes.
@@ -182,10 +186,9 @@ Reservas consecutivas e procedimentos de desativação com reservas futuras perm
 
 **Para definir ou verificar antes da implementação correspondente:**
 - Compatibilidade das ferramentas, versões e novas dependências **no ambiente local**, antes de incorporá-las nos próximos incrementos.
-- Procedimento concreto de provisionamento seguro do primeiro administrador, política de senha e expiração de sessão.
-- Estrutura definitiva de tabelas/entidades, forma de representar instantes e restrições de banco.
-- Estratégia transacional e de concorrência, validada com testes.
-- Processo de expiração, tratamento de erros HTTP e exposição de regras no frontend.
+- Estrutura definitiva de tabelas/entidades de domínio, forma de representar instantes e restrições de banco.
+- Estratégia transacional e de concorrência para reservas, validada com testes.
+- Processo de expiração das reservas, erros HTTP das operações de domínio e exposição de regras no frontend.
 
 **Casos operacionais do produto ainda em aberto** (sem alterar as RN aprovadas):
 - Desativação de recurso que já possui reservas futuras.
@@ -195,4 +198,6 @@ Reservas consecutivas e procedimentos de desativação com reservas futuras perm
 
 ## 11. Estado atual
 
-A arquitetura descrita está **documentada, com apenas o backend inicial implementado e validado**. A Fase 0 foi concluída e o primeiro incremento da Fase 1 foi integrado à `main`. O roadmap define a sequência incremental de construção, com segurança antecipada em relação aos fluxos reserváveis.
+A Fase 0 foi concluída. Na Fase 1, o módulo de identidade implementa persistência de usuários com JPA, PostgreSQL e Flyway (5A), sessão HTTP, CSRF e logout (5B), cadastro público de estudantes (5C), provisionamento inicial de administrador por console (5D) e gerenciamento administrativo de perfis (5E). A alteração de perfil revalida a autorização no banco, bloqueia autorrebaixamento e serializa alterações concorrentes. Sessões existentes não ganham automaticamente autoridades novas. Veja os contratos no [README do backend](../backend/README.md).
+
+Recursos, reservas e movimentações permanecem planejados; o fechamento da Fase 1 depende da validação final do 1F.

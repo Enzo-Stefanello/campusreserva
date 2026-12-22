@@ -2,7 +2,7 @@
 
 **Plataforma web para reservas de laboratórios universitários e empréstimos de equipamentos.**
 
-**Projeto de portfólio full-stack** · **Status: Fase 1 em andamento — backend inicial validado**
+**Projeto de portfólio full-stack** · **Status: Fase 1 concluída — backend inicial validado**
 
 ---
 
@@ -12,7 +12,13 @@ O **CampusReserva** é uma aplicação para centralizar a consulta de disponibil
 
 O projeto é desenvolvido de forma incremental para demonstrar competências em **backend, modelagem e integridade de dados, segurança, testes e arquitetura de software**.
 
-> **Estado atual:** Fase 0 concluída, com requisitos, regras de negócio e arquitetura documentados. A Fase 1 está em andamento: o backend inicial em Spring Boot foi implementado, compilado, executado e validado com um teste automatizado. A integração com PostgreSQL, a autenticação e as funcionalidades de negócio ainda não foram implementadas.
+> **Estado atual:** Fase 0 concluída. A Fase 1 foi concluída em 22/12/2026, com o backend integrado ao PostgreSQL e validado no incremento 1F. Frontend, recursos, reservas e movimentações ainda estão planejados.
+
+- **5A:** persistência de usuários com Spring Data JPA e esquema versionado pelo Flyway.
+- **5B:** autenticação Spring Security por sessão HTTP, CSRF e logout com invalidação da sessão.
+- **5C:** cadastro público exclusivamente como estudante, sem login automático.
+- **5D:** provisionamento explícito do primeiro administrador por console interativo, sem servidor HTTP.
+- **5E:** alteração administrativa de perfis com autorização revalidada no banco e proteção transacional.
 
 ### Escopo aprovado do MVP
 
@@ -30,16 +36,14 @@ Os detalhes e casos operacionais de borda estão na [especificação RN-01 a RN-
 
 | Camada | Tecnologias e decisões |
 | --- | --- |
-| Backend | **Java 25 LTS**, **Spring Boot 4.1.2**, Spring MVC; Spring Data JPA e Spring Security planejados |
-| Banco de dados | **PostgreSQL 18.6** e Flyway — integração planejada |
+| Backend | **Java 25 LTS**, **Spring Boot 4.1.2**, Spring MVC, Spring Data JPA, Spring Security, Bean Validation e Actuator |
+| Banco de dados | **PostgreSQL 18.6**, JDBC e Flyway |
 | Build Java | **Maven 3.9.16** e Maven Wrapper — implementados no backend |
 | Frontend planejado | React, TypeScript, Vite, Node.js 26 LTS |
 | Desenvolvimento local | Docker Desktop, Docker Compose e WSL 2 no Windows |
-| Testes | JUnit e infraestrutura de testes do Spring Boot implementados; Mockito, Testcontainers e testes de integração com PostgreSQL planejados |
+| Testes | JUnit, Mockito, MockMvc e Testcontainers com PostgreSQL temporário |
 | Documentação e CI planejadas | OpenAPI e GitHub Actions |
-| Autenticação aprovada | **Sessões HTTP com cookies seguros**, proteção CSRF e logout por invalidação de sessão — implementação pendente |
-
-As dependências são incorporadas progressivamente conforme o roadmap. O backend inicial já foi compilado e testado localmente. A integração com PostgreSQL, Spring Security e os demais componentes permanece planejada para os próximos incrementos.
+| Autenticação | **Sessões HTTP com cookies seguros**, proteção CSRF e logout por invalidação de sessão |
 
 ## Arquitetura
 
@@ -74,7 +78,7 @@ Documentação principal:
 ## Roadmap resumido
 
 - [x] **Fase 0 — Fundação:** regras e documentos consolidados, stack escolhida e ambiente de desenvolvimento verificado.
-- [ ] **Fase 1 — Base técnica (em andamento):** backend inicial criado e validado; migrações, integração com PostgreSQL, validações e autenticação segura ainda pendentes.
+- [x] **Fase 1 — Base técnica:** backend inicial validado e fase concluída no incremento 1F em 22/12/2026.
 - [ ] **Fase 2 — Recursos:** cadastro, consulta e manutenção de laboratórios/equipamentos.
 - [ ] **Fase 3 — Reservas:** períodos, cotas, disponibilidade, transações e cancelamentos.
 - [ ] **Fase 4 — Empréstimos e exceções:** retirada/devolução, atrasos, análise e histórico.
@@ -85,37 +89,28 @@ O progresso detalhado e os critérios de aceite estão disponíveis no [roadmap 
 
 ## Execução local
 
-O backend inicial já pode ser compilado, testado e executado localmente.
-
-**Pré-requisito:** JDK 25 instalado e configurado.
+**Pré-requisitos:** JDK 25 e Docker Desktop com contêineres Linux. Para executar a aplicação, prepare o `.env` e as variáveis JDBC conforme o [README do backend](backend/README.md). A suíte automatizada não usa o banco de desenvolvimento.
 
 No Windows, a partir da raiz do repositório:
 
 ```powershell
-cd backend
-.\mvnw.cmd clean verify
+docker compose up -d --wait postgres
+Set-Location backend
+# Configure SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME e SPRING_DATASOURCE_PASSWORD no terminal.
 .\mvnw.cmd spring-boot:run
 ```
 
 O servidor HTTP inicia, por padrão, em `http://localhost:8080`.
 
-A rota `/` retorna HTTP 404 neste estágio, pois ainda não existem endpoints de aplicação implementados.
+`GET /actuator/health` é público e retorna 200 com `{"status":"UP"}` quando saudável. A raiz `/` não é uma página: sem sessão, retorna 401; com sessão autenticada, retorna 404. As rotas de identidade e o fluxo CSRF estão descritos no [README do backend](backend/README.md).
 
 Para instruções detalhadas, consulte o [README do backend](backend/README.md).
 
 ### Validações realizadas
 
-O primeiro incremento do backend foi validado localmente no Windows 11:
+Na validação final do incremento 1F, em 22/12/2026, a suíte foi reexecutada localmente com `.\mvnw.cmd clean verify` em `backend/`: **87 testes aprovados**, 0 falhas, 0 erros e 0 testes ignorados, com `BUILD SUCCESS`. As integrações usaram PostgreSQL temporário via Testcontainers; houve também testes isolados sem banco.
 
-- Compilação e empacotamento Maven concluídos com sucesso.
-- Teste automatizado de carregamento do contexto Spring aprovado: **1 teste, 0 falhas**.
-- Inicialização do servidor Tomcat confirmada.
-- Comunicação HTTP verificada na porta 8080.
-- Encerramento da aplicação verificado.
-
-Essas validações não representam testes de integração com banco de dados nem testes completos das futuras funcionalidades de negócio.
-
-Na Fase 0, o PostgreSQL 18.6 também foi inicializado e consultado com sucesso via Docker Compose em uma **pasta local separada do repositório**. Esse ambiente contém credenciais privadas, não versionadas, e ainda não está integrado à aplicação Spring Boot.
+A suíte verificou sessões e atributos de cookies no backend. A integração React/API e o comportamento em navegador ficam para a Fase 5; a validação da implantação com HTTPS e proxy fica para a Fase 6.
 
 ---
 
