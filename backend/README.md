@@ -67,7 +67,7 @@ Os testes com MockMvc no contexto completo verificam o status HTTP 200, a respos
 
 ## Testes
 
-Resultado local do 5E: `.\mvnw.cmd clean verify` aprovou **87 testes** (71 anteriores e 16 novos), sem falhas, erros ou ignorados. Os testes de integração usam PostgreSQL temporário via Testcontainers. Este é o resultado do 5E, não a validação final do 1F.
+Resultado local do 5E: `.\mvnw.cmd clean verify` aprovou **87 testes** (71 anteriores e 16 novos), sem falhas, erros ou ignorados. Os testes de integração usam PostgreSQL temporário via Testcontainers. A suíte foi novamente executada no encerramento do 1F, com os mesmos 87 testes aprovados.
 
 Validação do incremento 5C: `.\mvnw.cmd clean verify` aprovado com Docker ativo — **63 testes, 0 falhas, 0 erros e 0 ignorados**: os 37 anteriores e 26 novos cenários de cadastro. Integrações usam somente PostgreSQL temporário via Testcontainers, sem acesso ao banco de desenvolvimento.
 
@@ -165,11 +165,11 @@ Resultado local: **87 testes aprovados**, incluindo 16 novos casos do 5E com Pos
 
 ## Estado atual
 
-A Fase 1 segue em andamento até a validação final do 1F. Os fluxos de identidade dos incrementos 5A–5E estão implementados. Os testes do backend verificaram `HttpOnly` e `SameSite=Lax` em HTTP local, `Secure` no cabeçalho emitido pelo perfil `prod`, troca do identificador da sessão, expiração por inatividade e logout com invalidação. O teste de `Secure` não usa HTTPS real. A integração React/API e os testes em navegador ficam para a Fase 5; a validação da implantação HTTPS com proxy fica para a Fase 6.
+A Fase 1 foi concluída em 22/12/2026 após a validação final do 1F (87 testes aprovados, inicialização local e verificações HTTP). Os fluxos de identidade dos incrementos 5A–5E estão implementados. Os testes do backend verificaram `HttpOnly` e `SameSite=Lax` em HTTP local, `Secure` no cabeçalho emitido pelo perfil `prod`, troca do identificador da sessão, expiração por inatividade e logout com invalidação. O teste de `Secure` não usa HTTPS real. A integração React/API e os testes em navegador ficam para a Fase 5; a validação da implantação HTTPS com proxy fica para a Fase 6.
 
 O módulo `identidade` contém `Usuario`, `Perfil` e `UsuarioRepository`. A entidade possui somente `id` Long, `email`, `passwordHash` e um `perfil`. O e-mail é normalizado com `trim` e lowercase independente do locale; consultas por e-mail recebem o valor já normalizado. O hash é obrigatório e armazenado sem alteração, com limite de 255 caracteres. A persistência não gera hashes nem comprova sua validade criptográfica; valores usados nos testes são apenas dados sintéticos.
 
-[V1__create_users.sql](src/main/resources/db/migration/V1__create_users.sql) cria `users` com BIGINT IDENTITY, e-mail único e obrigatório (até 254 caracteres), hash obrigatório e restrição dos perfis ESTUDANTE, PROFESSOR e ADMINISTRADOR. Flyway cria o esquema; Hibernate apenas o valida com `ddl-auto=validate`, e `open-in-view=false`. Não há usuários iniciais ou administrador automático. O banco local receberá V1 na próxima inicialização; a validação automatizada usa somente bancos temporários.
+[V1__create_users.sql](src/main/resources/db/migration/V1__create_users.sql) cria `users` com BIGINT IDENTITY, e-mail único e obrigatório (até 254 caracteres), hash obrigatório e restrição dos perfis ESTUDANTE, PROFESSOR e ADMINISTRADOR. Flyway cria o esquema; Hibernate apenas o valida com `ddl-auto=validate`, e `open-in-view=false`. Não há usuários iniciais ou administrador automático. A V1 foi validada automaticamente em bancos temporários e a inicialização local com PostgreSQL foi confirmada no 1F.
 
 Ainda não foram implementados:
 
